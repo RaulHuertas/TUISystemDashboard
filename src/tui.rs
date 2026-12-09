@@ -63,15 +63,23 @@ fn render(frame: &mut Frame, state: &DashboardState) {
     ])
     .areas(frame.area());
 
-    let [left, right] =
-        Layout::horizontal([Constraint::Percentage(50), Constraint::Percentage(50)]).areas(body);
+    let (overview_area, system_load_area) = if frame.area().height > 2*frame.area().width {
+        let [overview_area, system_load_area] =
+            Layout::vertical([Constraint::Percentage(50), Constraint::Percentage(50)]).areas(body);
+        (overview_area, system_load_area)
+    } else {
+        let [overview_area, system_load_area] =
+            Layout::horizontal([Constraint::Percentage(50), Constraint::Percentage(50)])
+                .areas(body);
+        (overview_area, system_load_area)
+    };
 
     frame.render_widget(
         Paragraph::new(state.title.clone().bold())
             .block(
                 Block::default()
                     .borders(Borders::ALL)
-                    .title("www.nutylabs.com"),
+                    .title("nutylabs.com"),
             )
             .style(Style::default().fg(Color::Cyan)),
         header,
@@ -95,14 +103,14 @@ fn render(frame: &mut Frame, state: &DashboardState) {
             let mac = interface.mac_address.as_deref().unwrap_or("-");
 
             overview_lines.push(Line::from(interface.name.clone().bold()));
-            overview_lines.push(Line::from(format!("  IPs: {ips}")));
-            overview_lines.push(Line::from(format!("  MAC: {mac}")));
+            overview_lines.push(Line::from(format!("IPs: {ips}")));
+            overview_lines.push(Line::from(format!("MAC: {mac}")));
             overview_lines.push(Line::from(format!(
-                "  RX: {} bytes / {} packets",
+                "RX:{}bs/{}pkts",
                 interface.rx_bytes, interface.rx_packets
             )));
             overview_lines.push(Line::from(format!(
-                "  TX: {} bytes / {} packets",
+                "TX:{}bs/{}pkts",
                 interface.tx_bytes, interface.tx_packets
             )));
             overview_lines.push(Line::from(""));
@@ -112,16 +120,16 @@ fn render(frame: &mut Frame, state: &DashboardState) {
     frame.render_widget(
         Paragraph::new(overview_lines)
             .block(Block::default().borders(Borders::ALL).title("Overview")),
-        left,
+        overview_area,
     );
 
     let system_load_block = Block::default().borders(Borders::ALL).title("System load");
-    let system_load_area = system_load_block.inner(right);
-    frame.render_widget(system_load_block, right);
+    let system_load_inner_area = system_load_block.inner(system_load_area);
+    frame.render_widget(system_load_block, system_load_area);
 
     let [memory_area, cpu_area] = Layout::vertical([Constraint::Length(5), Constraint::Min(6)])
         .margin(1)
-        .areas(system_load_area);
+        .areas(system_load_inner_area);
 
     let memory_ratio = if state.memory_total_bytes == 0 {
         0.0
